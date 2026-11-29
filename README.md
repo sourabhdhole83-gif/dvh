@@ -1,98 +1,69 @@
 # DVH - Dhole Vehicle Hub
 
-Self-drive vehicle (cars/bikes) rental platform built with Spring Boot.
-Roles: `ADMIN`, `CUSTOMER`, `VENDOR`. Minimum booking duration: 12 hours.
+Self-drive vehicle (car and bike) rental platform. Customers book by the hour (minimum 12 hours), vendors list and manage vehicles, admins approve vendors and KYC.
 
-> Status: Phase 1 (JWT authentication) in progress.
+Customer-facing brand: "DVH - Car Rentals".
 
-## Tech Stack
-- Java 21, Spring Boot 4.1.1
-- Spring Web MVC, Spring Data JPA (Hibernate), Spring Security
-- MySQL 8.4 (Docker), Flyway migrations
-- springdoc-openapi (Swagger UI)
-- MapStruct, Lombok, Jakarta Validation
-- JUnit 5, Mockito, AssertJ
+## Tech stack
+
+Java 21, Spring Boot, Spring MVC, Spring Data JPA (Hibernate), MySQL, Flyway, MapStruct, Jakarta Validation, Spring Security with JWT, MinIO (S3 later), Swagger (OpenAPI), JUnit 5 and Mockito.
+
+## Architecture in one line
+
+Layered Spring Boot monolith (Controller, Service, Repository) with one module per business area. See [docs/HLD.md](docs/HLD.md) and [docs/adr](docs/adr).
 
 ## Modules
-| Module  | Status |
-|---------|--------|
-| user    | Registration, get by id |
-| vendor  | Create vendor |
-| vehicle | Entity and repository only |
-| booking, payment, KYC, notifications, admin | Planned |
 
-## Getting Started
+User, Vendor, Vehicle, KYC, Booking, Payment, Availability, Notification, Admin.
 
-### Prerequisites
-- JDK 21
-- Docker Desktop
+## Run locally
 
-### Setup
-1. Clone the repo
-   ```bash
-   git clone https://github.com/sourabhdhole83-gif/dvh.git
-   cd dvh
-   ```
-2. Copy `.env.example` to `.env` and fill the values:
-   ```
-   DB_URL=jdbc:mysql://localhost:3307/dvh?createDatabaseIfNotExist=true
-   DB_USERNAME=root
-   DB_PASSWORD=your_password
-   ```
-3. Start MySQL:
-   ```bash
-   docker compose up -d
-   ```
-4. Run the app:
-   ```bash
-   ./mvnw spring-boot:run
-   ```
-   The app starts on `http://localhost:5555`.
+Prerequisites: JDK 21, Docker.
 
-### Run tests
 ```bash
-./mvnw test
+# 1. Start MySQL (and MinIO) from docker-compose
+docker compose up -d
+
+# 2. Set required environment variables
+export DB_URL=jdbc:mysql://localhost:3306/dvh
+export DB_USER=root
+export DB_PASSWORD=<your-password>
+export JWT_SECRET=<long-random-string>
+
+# 3. Run the app with the dev profile (Flyway creates the schema on start)
+./mvnw spring-boot:run -Dspring-boot.run.profiles=dev
 ```
 
-## API (current)
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| POST | `/api/v1/users` | Register a user |
-| GET | `/api/v1/users/{id}` | Get user by id |
+Swagger UI (dev profile only): `http://localhost:8080/swagger-ui.html`
+
+## Run tests
+
+```bash
+./mvnw verify
+```
 
 ## Profiles
-| Profile | How to run | Swagger | SQL logs |
-|---------|-----------|---------|----------|
-| dev (default) | `./mvnw spring-boot:run` | enabled | on |
-| prod | `./mvnw spring-boot:run "-Dspring-boot.run.profiles=prod"` | disabled | off |
 
-## Database migrations
-Schema is managed by Flyway. Files live in `src/main/resources/db/migration`
-and are named `V1__description.sql`. Never edit a migration that has been
-applied; add a new `V2__...` file instead. Hibernate only validates the schema.
+| Profile | Use | Swagger |
+| --- | --- | --- |
+| dev | Local development | On |
+| test | CI | Off |
+| prod | Production | Off |
 
-To reset the local database:
-```bash
-docker compose down -v
-docker compose up -d
-```
+## Contributing workflow
 
-## API docs
-Swagger UI (dev profile only): http://localhost:5555/swagger-ui.html
+1. Create a Jira ticket (board: DVH).
+2. Branch from `master`: `feature/DVH-<id>-short-name`.
+3. Open a pull request; CI must pass.
+4. Get a review, then merge. `master` is protected.
 
-## Development log
-See [docs/DEVLOG.md](docs/DEVLOG.md).
+## Docs
 
-## Roadmap
-1. JWT authentication
-2. Vendor and admin flows
-3. Vehicles
-4. Bookings
-5. KYC and payments
-6. Notifications
-7. Production-grade setup
-8. React frontend
-9. Deployment
-
-## Contributing
-Work on a feature branch and open a PR to `master` (protected branch).
+- [High-level design](docs/HLD.md)
+- [Entity relationship diagram](docs/ER-DIAGRAM.md)
+- Low-level design per module: [user, vendor, auth](docs/lld/LLD-user-vendor-auth.md), [vehicle and availability](docs/lld/LLD-vehicle-availability.md), [booking](docs/lld/LLD-booking.md), [KYC and payment](docs/lld/LLD-kyc-payment.md), [notification, admin, tracking](docs/lld/LLD-notification-admin-tracking.md)
+- [Frontend plan](docs/FRONTEND.md)
+- [Architecture decision records](docs/adr)
+- [Runbook](docs/RUNBOOK.md)
+- API reference: Swagger UI (generated from code)
+- Daily notes: [DEVLOG](docs/DEVLOG.md)

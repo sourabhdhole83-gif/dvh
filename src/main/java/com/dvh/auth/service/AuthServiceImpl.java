@@ -21,6 +21,8 @@ public class AuthServiceImpl implements AuthService {
 
     private final AuthenticationManager authenticationManager;
     private final JwtService jwtService;
+    private final RefreshTokenService refreshTokenService;
+    
 
     @Override
     public LoginResponse login(LoginRequest loginRequest) {
@@ -42,7 +44,8 @@ public class AuthServiceImpl implements AuthService {
         String token = jwtService.generateAccessToken(user);
         log.info("Login successful userId={}",user.getId());
 
+        String refreshToken = refreshTokenService.create(user);
 
-        return new LoginResponse(token,"Bearer",jwtService.getAccessTokenExpirySeconds());
+        return new LoginResponse(token,refreshToken,"Bearer",jwtService.getAccessTokenExpirySeconds());
     }
 }

@@ -43,13 +43,14 @@ class AuthControllerTest {
 
     @Test
     void login_shouldReturn200WithToken_whenCredentialsAreValid() throws Exception {
-        given(authService.login(any(LoginRequest.class)))           // Given: the fake service succeeds
-                .willReturn(new LoginResponse("jwt-token", "Bearer", 900));
+        given(authService.login(any(LoginRequest.class)))
+                .willReturn(new LoginResponse("jwt-token", "refresh-token", "Bearer", 900));
 
-        mockMvc.perform(post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON).content(VALID_BODY)) // When: POST arrives
-                .andExpect(status().isOk())                                  // Then: HTTP 200
-                .andExpect(jsonPath("$.success").value(true))                // wrapper says success
+        mockMvc.perform(post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON).content(VALID_BODY))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.data.accessToken").value("jwt-token"))
+                .andExpect(jsonPath("$.data.refreshToken").value("refresh-token"))
                 .andExpect(jsonPath("$.data.tokenType").value("Bearer"))
                 .andExpect(jsonPath("$.data.expiresIn").value(900));
     }

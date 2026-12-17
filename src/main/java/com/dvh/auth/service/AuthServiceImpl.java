@@ -2,6 +2,7 @@ package com.dvh.auth.service;
 
 import com.dvh.auth.dto.LoginRequest;
 import com.dvh.auth.dto.LoginResponse;
+import com.dvh.auth.dto.RefreshTokenRequest;
 import com.dvh.auth.exception.AccountNotActiveException;
 import com.dvh.auth.security.CustomUserDetails;
 import com.dvh.user.constants.UserStatus;
@@ -47,5 +48,15 @@ public class AuthServiceImpl implements AuthService {
         String refreshToken = refreshTokenService.create(user);
 
         return new LoginResponse(token,refreshToken,"Bearer",jwtService.getAccessTokenExpirySeconds());
+    }
+
+    @Override
+    public LoginResponse refresh(RefreshTokenRequest request) {
+        return null;
+    }
+
+    @Override
+    public void logout(RefreshTokenRequest request) {
+
     }
 }

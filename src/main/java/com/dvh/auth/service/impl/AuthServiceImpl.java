@@ -1,10 +1,13 @@
-package com.dvh.auth.service;
+package com.dvh.auth.service.impl;
 
 import com.dvh.auth.dto.LoginRequest;
 import com.dvh.auth.dto.LoginResponse;
 import com.dvh.auth.dto.RefreshTokenRequest;
 import com.dvh.auth.exception.AccountNotActiveException;
 import com.dvh.auth.security.CustomUserDetails;
+import com.dvh.auth.service.AuthService;
+import com.dvh.auth.service.JwtService;
+import com.dvh.auth.service.RefreshTokenService;
 import com.dvh.user.constants.UserStatus;
 import com.dvh.user.entity.User;
 import lombok.RequiredArgsConstructor;
@@ -52,11 +55,16 @@ public class AuthServiceImpl implements AuthService {
 
     @Override
     public LoginResponse refresh(RefreshTokenRequest request) {
-        return null;
+        RefreshTokenService.Rotated rotated = refreshTokenService.rotate(request.refreshToken());
+        String accessToken = jwtService.generateAccessToken(rotated.user());
+        log.info("Token refreshed userId={}", rotated.user().getId());
+        return new LoginResponse(accessToken, rotated.refreshToken(), "Bearer", jwtService.getAccessTokenExpirySeconds());
+
     }
 
     @Override
     public void logout(RefreshTokenRequest request) {
-
+        refreshTokenService.revoke(request.refreshToken());
+        log.info("Logout requested");
     }
 }

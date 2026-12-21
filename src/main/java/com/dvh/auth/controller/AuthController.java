@@ -2,6 +2,7 @@ package com.dvh.auth.controller;
 
 import com.dvh.auth.dto.LoginRequest;
 import com.dvh.auth.dto.LoginResponse;
+import com.dvh.auth.dto.RefreshTokenRequest;
 import com.dvh.auth.service.AuthService;
 import com.dvh.common.APIResponse;
 import jakarta.validation.Valid;
@@ -26,5 +27,17 @@ public class AuthController implements AuthAPI {
         LoginResponse response = authService.login(loginRequest);
         return ResponseEntity.status(HttpStatus.OK)
                 .body(new APIResponse<>(true,"Login Successful",response));
+    }
+
+    @PostMapping("/refresh")
+    public ResponseEntity<APIResponse<LoginResponse>> refresh(@Valid @RequestBody RefreshTokenRequest request) {
+        LoginResponse response = authService.refresh(request);
+        return ResponseEntity.ok(new APIResponse<>(true, "Token refreshed", response));
+    }
+
+    @PostMapping("/logout")
+    public ResponseEntity<APIResponse<Void>> logout(@Valid @RequestBody RefreshTokenRequest request) {
+        authService.logout(request);
+        return ResponseEntity.ok(new APIResponse<>(true, "Logout successful", null));
     }
 }

@@ -4,6 +4,7 @@ import com.dvh.auth.dto.LoginRequest;
 import com.dvh.auth.dto.LoginResponse;
 import com.dvh.auth.exception.AccountNotActiveException;
 import com.dvh.auth.security.CustomUserDetails;
+import com.dvh.auth.service.impl.AuthServiceImpl;
 import com.dvh.user.constants.Role;
 import com.dvh.user.constants.UserStatus;
 import com.dvh.user.entity.User;

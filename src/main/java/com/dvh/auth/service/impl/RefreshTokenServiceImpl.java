@@ -1,9 +1,10 @@
-package com.dvh.auth.service;
+package com.dvh.auth.service.impl;
 
 import com.dvh.auth.entity.RefreshToken;
 import com.dvh.auth.exception.AccountNotActiveException;
 import com.dvh.auth.exception.InvalidRefreshTokenException;
 import com.dvh.auth.repository.RefreshTokenRepository;
+import com.dvh.auth.service.RefreshTokenService;
 import com.dvh.user.constants.UserStatus;
 import com.dvh.user.entity.User;
 import org.springframework.beans.factory.annotation.Value;
@@ -20,7 +21,7 @@ import java.util.Base64;
 import java.util.HexFormat;
 
 @Service
-public class RefreshTokenServiceImpl implements RefreshTokenService{
+public class RefreshTokenServiceImpl implements RefreshTokenService {
 
     public final RefreshTokenRepository repository;
     public final long expiryDays;

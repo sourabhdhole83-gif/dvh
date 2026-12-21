@@ -7,6 +7,7 @@ import com.dvh.auth.repository.RefreshTokenRepository;
 import com.dvh.auth.service.RefreshTokenService;
 import com.dvh.user.constants.UserStatus;
 import com.dvh.user.entity.User;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,6 +21,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.Base64;
 import java.util.HexFormat;
 
+@Slf4j
 @Service
 public class RefreshTokenServiceImpl implements RefreshTokenService {
 
@@ -56,6 +58,7 @@ public class RefreshTokenServiceImpl implements RefreshTokenService {
 
         if (old.isRevoked()) {
             repository.revokeAllByUserId(old.getUser().getId());
+            log.warn("Refresh token reuse detected userId={}", old.getUser().getId());
             throw new InvalidRefreshTokenException("Refresh token reuse detected, please login again");
         }
         if (old.getExpiresAt().isBefore(Instant.now())) {

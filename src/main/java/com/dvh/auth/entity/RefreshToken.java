@@ -26,7 +26,7 @@ public class RefreshToken extends BaseEntity {
             foreignKey = @ForeignKey(name = "fk_refresh_token_user"))
     private User user;
 
-    @Column(name = "token_hash", nullable = false, length = 64, columnDefinition = "char(64)")
+    @Column(name = "token_hash", nullable = false, length = 64)
     private String tokenHash;
 
     @Column(name = "expires_at", nullable = false)

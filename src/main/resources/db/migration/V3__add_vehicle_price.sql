@@ -1,1 +1,0 @@
-ALTER TABLE `vehicles` ADD COLUMN `price_per_hour` DECIMAL(10,2) NOT NULL;

@@ -8,8 +8,6 @@ import com.dvh.vendor.entity.Vendor;
 import jakarta.persistence.*;
 import lombok.*;
 
-import java.math.BigDecimal;
-
 @Getter
 @Setter
 @NoArgsConstructor
@@ -57,9 +55,6 @@ public class Vehicle extends BaseEntity {
 
     @Column(length = 500)
     private String description;
-
-    @Column(name = "price_per_hour", nullable = false, precision = 10, scale = 2)
-    private BigDecimal pricePerHour;
 
     @Column(nullable = false)
     @Builder.Default

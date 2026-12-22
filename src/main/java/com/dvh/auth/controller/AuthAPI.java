@@ -2,6 +2,7 @@ package com.dvh.auth.controller;
 
 import com.dvh.auth.dto.LoginRequest;
 import com.dvh.auth.dto.LoginResponse;
+import com.dvh.auth.dto.RefreshTokenRequest;
 import com.dvh.common.APIResponse;
 import com.dvh.common.ErrorResponse;
 import io.swagger.v3.oas.annotations.Operation;
@@ -26,4 +27,26 @@ public interface AuthAPI {                                      // only document
                     content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     })
     ResponseEntity<APIResponse<LoginResponse>> login(LoginRequest loginRequest);
+
+    @Operation(summary = "Get a new access token using a refresh token (token rotates)")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "New access and refresh tokens returned"),
+            @ApiResponse(responseCode = "400", description = "Refresh token missing or blank",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+            @ApiResponse(responseCode = "401", description = "Refresh token invalid, expired or reused",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+            @ApiResponse(responseCode = "403", description = "Account is not active",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    })
+    ResponseEntity<APIResponse<LoginResponse>> refresh(RefreshTokenRequest request);
+
+    @Operation(summary = "Logout by revoking the refresh token")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Logged out (also returned if the token is unknown)"),
+            @ApiResponse(responseCode = "400", description = "Refresh token missing or blank",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    })
+    ResponseEntity<APIResponse<Void>> logout(RefreshTokenRequest request);
+
+
 }

@@ -1,6 +1,7 @@
 package com.dvh.common.exception;
 
 import com.dvh.auth.exception.AccountNotActiveException;
+import com.dvh.auth.exception.InvalidRefreshTokenException;
 import com.dvh.common.ErrorResponse;
 import com.dvh.user.exception.UserAlreadyExistsException;
 import com.dvh.vendor.exception.VendorAlreadyExistsException;
@@ -13,7 +14,7 @@ import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.*;
 
-import javax.naming.AuthenticationException;
+import org.springframework.security.core.AuthenticationException;
 import java.time.*;
 import java.util.*;
 
@@ -191,6 +192,17 @@ public class GlobalExceptionHandler {
                         "ACCESS_DENIED",
                         "You do not have permission to access this resource",
                         request.getRequestURI(),
+                        null));
+    }
+
+    @ExceptionHandler(InvalidRefreshTokenException.class)
+    public ResponseEntity<ErrorResponse> invalidRefreshToken(InvalidRefreshTokenException ex, HttpServletRequest req) {
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                .body(new ErrorResponse(
+                        LocalDateTime.now(),
+                        "INVALID_REFRESH_TOKEN",
+                        ex.getMessage(),
+                        req.getRequestURI(),
                         null));
     }
 }

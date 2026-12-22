@@ -1,5 +1,7 @@
 package com.dvh.auth.controller;
 
+import com.dvh.auth.dto.RefreshTokenRequest;
+import com.dvh.auth.exception.InvalidRefreshTokenException;
 import com.dvh.auth.service.AuthService;
 import com.dvh.auth.dto.LoginRequest;
 import com.dvh.auth.dto.LoginResponse;
@@ -21,35 +23,38 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@ExtendWith(MockitoExtension.class)                     // lets Mockito create the @Mock objects for each test
+@ExtendWith(MockitoExtension.class)
 class AuthControllerTest {
 
     @Mock
-    private AuthService authService;                    // fake service: this test only checks HTTP behaviour, not login logic
+    private AuthService authService;
 
     @InjectMocks
-    private AuthController authController;              // the real controller, the fake service is injected into it
+    private AuthController authController;
 
-    private MockMvc mockMvc;                            // a pretend browser that sends requests without starting the server
+    private MockMvc mockMvc;
 
     @BeforeEach
-    void setUp() {                                      // runs before every test
-        mockMvc = MockMvcBuilders.standaloneSetup(authController)   // real Spring MVC (JSON, @Valid) with no MySQL and no full app
-                .setControllerAdvice(new GlobalExceptionHandler())  // so errors go through our real handler
+    void setUp() {
+        mockMvc = MockMvcBuilders.standaloneSetup(authController)
+                .setControllerAdvice(new GlobalExceptionHandler())
                 .build();
     }
 
-    private static final String VALID_BODY = "{\"email\":\"test@mail.com\",\"password\":\"Secret@123\"}";  // reusable JSON body
+    private static final String VALID_BODY = "{\"email\":\"test@mail.com\",\"password\":\"Secret@123\"}";
+    private static final String REFRESH_BODY = "{\"refreshToken\":\"some-refresh-token\"}";
+
 
     @Test
     void login_shouldReturn200WithToken_whenCredentialsAreValid() throws Exception {
-        given(authService.login(any(LoginRequest.class)))           // Given: the fake service succeeds
-                .willReturn(new LoginResponse("jwt-token", "Bearer", 900));
+        given(authService.login(any(LoginRequest.class)))
+                .willReturn(new LoginResponse("jwt-token", "refresh-token", "Bearer", 900));
 
-        mockMvc.perform(post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON).content(VALID_BODY)) // When: POST arrives
-                .andExpect(status().isOk())                                  // Then: HTTP 200
-                .andExpect(jsonPath("$.success").value(true))                // wrapper says success
+        mockMvc.perform(post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON).content(VALID_BODY))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.data.accessToken").value("jwt-token"))
+                .andExpect(jsonPath("$.data.refreshToken").value("refresh-token"))
                 .andExpect(jsonPath("$.data.tokenType").value("Bearer"))
                 .andExpect(jsonPath("$.data.expiresIn").value(900));
     }
@@ -57,20 +62,20 @@ class AuthControllerTest {
     @Test
     void login_shouldReturn400_whenEmailIsBlank() throws Exception {
         mockMvc.perform(post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"email\":\"\",\"password\":\"Secret@123\"}"))   // blank email breaks @NotBlank
-                .andExpect(status().isBadRequest())                          // 400, and the service is never called
+                        .content("{\"email\":\"\",\"password\":\"Secret@123\"}"))
+                .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errorCode").value("VALIDATION_ERROR"));
     }
 
     @Test
     void login_shouldReturn401WithGenericMessage_whenCredentialsAreInvalid() throws Exception {
         given(authService.login(any(LoginRequest.class)))
-                .willThrow(new BadCredentialsException("details that must not leak"));   // service says bad credentials
+                .willThrow(new BadCredentialsException("details that must not leak"));
 
         mockMvc.perform(post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON).content(VALID_BODY))
-                .andExpect(status().isUnauthorized())                        // 401
+                .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.errorCode").value("INVALID_CREDENTIALS"))
-                .andExpect(jsonPath("$.message").value("Invalid email or password")); // fixed text, the leaky message never reaches the client
+                .andExpect(jsonPath("$.message").value("Invalid email or password"));
     }
 
     @Test
@@ -79,7 +84,43 @@ class AuthControllerTest {
                 .willThrow(new AccountNotActiveException("Account is not active"));
 
         mockMvc.perform(post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON).content(VALID_BODY))
-                .andExpect(status().isForbidden())                           // 403
+                .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.errorCode").value("ACCOUNT_NOT_ACTIVE"));
+    }
+
+    @Test
+    void refresh_shouldReturn200WithNewTokens_whenValid() throws Exception {
+        given(authService.refresh(any(RefreshTokenRequest.class)))
+                .willReturn(new LoginResponse("new-access", "new-refresh", "Bearer", 900));
+
+        mockMvc.perform(post("/api/v1/auth/refresh").contentType(MediaType.APPLICATION_JSON).content(REFRESH_BODY))
+                .andExpect(status().isOk())                                        // 200
+                .andExpect(jsonPath("$.data.accessToken").value("new-access"))
+                .andExpect(jsonPath("$.data.refreshToken").value("new-refresh"));
+    }
+
+    @Test
+    void refresh_shouldReturn401_whenTokenInvalid() throws Exception {
+        given(authService.refresh(any(RefreshTokenRequest.class)))
+                .willThrow(new InvalidRefreshTokenException("Invalid refresh token"));
+
+        mockMvc.perform(post("/api/v1/auth/refresh").contentType(MediaType.APPLICATION_JSON).content(REFRESH_BODY))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.errorCode").value("INVALID_REFRESH_TOKEN"));
+    }
+
+    @Test
+    void refresh_shouldReturn400_whenTokenBlank() throws Exception {
+        mockMvc.perform(post("/api/v1/auth/refresh").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"refreshToken\":\"\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errorCode").value("VALIDATION_ERROR"));
+    }
+
+    @Test
+    void logout_shouldReturn200() throws Exception {
+        mockMvc.perform(post("/api/v1/auth/logout").contentType(MediaType.APPLICATION_JSON).content(REFRESH_BODY))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true));
     }
 }

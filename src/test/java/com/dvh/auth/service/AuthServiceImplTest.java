@@ -4,6 +4,7 @@ import com.dvh.auth.dto.LoginRequest;
 import com.dvh.auth.dto.LoginResponse;
 import com.dvh.auth.exception.AccountNotActiveException;
 import com.dvh.auth.security.CustomUserDetails;
+import com.dvh.auth.service.impl.AuthServiceImpl;
 import com.dvh.user.constants.Role;
 import com.dvh.user.constants.UserStatus;
 import com.dvh.user.entity.User;
@@ -38,6 +39,9 @@ class AuthServiceImplTest {
     @InjectMocks
     private AuthServiceImpl authService;                    // the real class under test, both mocks injected
 
+    @Mock
+    private RefreshTokenService refreshTokenService;
+
     private User user;
 
     @BeforeEach
@@ -58,13 +62,15 @@ class AuthServiceImplTest {
 
     @Test
     void login_shouldReturnToken_whenCredentialsAreValid() {
-        given(authenticationManager.authenticate(any())).willReturn(authenticated(user));  // Given: login engine says OK
+        given(authenticationManager.authenticate(any())).willReturn(authenticated(user));
         given(jwtService.generateAccessToken(user)).willReturn("jwt-token");
         given(jwtService.getAccessTokenExpirySeconds()).willReturn(900L);
+        given(refreshTokenService.create(user)).willReturn("refresh-token");
 
-        LoginResponse response = authService.login(new LoginRequest("test@mail.com", "Secret@123")); // When
+        LoginResponse response = authService.login(new LoginRequest("test@mail.com", "Secret@123"));
 
-        assertThat(response.accessToken()).isEqualTo("jwt-token");    // Then: record accessors, no "get" prefix
+        assertThat(response.accessToken()).isEqualTo("jwt-token");
+        assertThat(response.refreshToken()).isEqualTo("refresh-token");
         assertThat(response.tokenType()).isEqualTo("Bearer");
         assertThat(response.expiresIn()).isEqualTo(900L);
     }
@@ -98,5 +104,6 @@ class AuthServiceImplTest {
         assertThatThrownBy(() -> authService.login(new LoginRequest("test@mail.com", "Secret@123")))
                 .isInstanceOf(AccountNotActiveException.class);
         verify(jwtService, never()).generateAccessToken(any());      // no token for a blocked user
+        verify(refreshTokenService, never()).create(any());   // on wrong pass RT sohuld not be created
     }
 }

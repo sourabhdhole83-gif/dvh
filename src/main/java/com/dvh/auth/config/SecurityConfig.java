@@ -30,15 +30,17 @@ public class SecurityConfig {
 
 
         httpSecurity.csrf(csrf -> csrf.disable())
-                .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))  // server keeps no login session, the token is the proof
-                .exceptionHandling(e -> e.authenticationEntryPoint(entryPoint)                     // plug in our JSON 401
-                        .accessDeniedHandler(accessDeniedhandler))                // plug in our JSON 403
+                .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .exceptionHandling(e -> e.authenticationEntryPoint(entryPoint)
+                        .accessDeniedHandler(accessDeniedhandler))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/v1/auth/login",
+                                "/api/v1/auth/refresh",
+                                "/api/v1/auth/logout",
                                 "/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/users").permitAll()
-                        .anyRequest().authenticated())                                             // everything else needs a valid token
-                .addFilterBefore(new JwtAuthenticationFilter(jwtService, userDetailsService),      // our filter runs before Spring's own login filter
+                        .anyRequest().authenticated())
+                .addFilterBefore(new JwtAuthenticationFilter(jwtService, userDetailsService),
                         UsernamePasswordAuthenticationFilter.class);
         return httpSecurity.build();
     }

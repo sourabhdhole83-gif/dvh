@@ -25,9 +25,9 @@ import java.util.HexFormat;
 @Service
 public class RefreshTokenServiceImpl implements RefreshTokenService {
 
-    public final RefreshTokenRepository repository;
-    public final long expiryDays;
-    public final SecureRandom secureRandom = new SecureRandom();
+    private final RefreshTokenRepository repository;
+    private final long expiryDays;
+    private final SecureRandom secureRandom = new SecureRandom();
 
     public RefreshTokenServiceImpl(RefreshTokenRepository repository,
                                    @Value("${app.jwt.refresh-token-expiry-days}") long expiryDays){

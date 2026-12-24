@@ -32,13 +32,15 @@ public class VendorServiceImpl implements VendorService{
                 .orElseThrow(() ->
                         new UserNotFoundException("User not found"));
 
-        if(user.getRole()!= Role.VENDOR){
-            throw new InvalidRoleException("User is not a vendor");
+        if(user.getRole()== Role.ADMIN){
+            throw new InvalidRoleException("Admin cannot become a vendor");
         }
 
         if(vendorRepository.existsByUserId(user.getId())){
             throw new VendorAlreadyExistsException("Vendor profile already exists");
         }
+
+        user.setRole(Role.VENDOR);
 
         Vendor vendor = vendorMapper.toEntity(createRequest);
         vendor.setUser(user);

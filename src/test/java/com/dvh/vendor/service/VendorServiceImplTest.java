@@ -83,18 +83,11 @@ class VendorServiceImplTest {
         then(vendorMapper)
                 .shouldHaveNoInteractions();
     }
-
-    @ParameterizedTest
-    @EnumSource(
-            value = Role.class,
-            mode = EnumSource.Mode.EXCLUDE,
-            names = "VENDOR"
-    )
-    void createVendor_shouldThrowInvalidRoleException_whenUserIsNotAVendor(
-            Role role) {
+    @Test
+    void createVendor_shouldThrowInvalidRoleException_whenUserIsAdmin() {
 
         // Given
-        vendorUser.setRole(role);
+        vendorUser.setRole(Role.ADMIN);
 
         given(userRepository.findByEmail(USER_EMAIL))
                 .willReturn(Optional.of(vendorUser));
@@ -104,17 +97,45 @@ class VendorServiceImplTest {
                 vendorService.createVendor(request, USER_EMAIL)
         )
                 .isInstanceOf(InvalidRoleException.class)
-                .hasMessage("User is not a vendor");
-
-        then(userRepository)
-                .should()
-                .findByEmail(USER_EMAIL);
+                .hasMessage("Admin cannot become a vendor");
 
         then(vendorRepository)
                 .shouldHaveNoInteractions();
 
         then(vendorMapper)
                 .shouldHaveNoInteractions();
+    }
+
+    @Test
+    void createVendor_shouldUpgradeCustomerToVendor_whenCustomerBecomesVendor() {
+
+        // Given
+        vendorUser.setRole(Role.CUSTOMER);
+
+        Vendor vendor = new Vendor();
+        VendorResponse vendorResponse = VendorResponse.builder().id(2L).build();
+
+        given(userRepository.findByEmail(USER_EMAIL))
+                .willReturn(Optional.of(vendorUser));
+        given(vendorRepository.existsByUserId(1L))
+                .willReturn(false);
+        given(vendorMapper.toEntity(request))
+                .willReturn(vendor);
+        given(vendorRepository.save(vendor))
+                .willReturn(vendor);
+        given(vendorMapper.toVendorResponse(vendor))
+                .willReturn(vendorResponse);
+
+        // When
+        vendorService.createVendor(request, USER_EMAIL);
+
+        // Then
+        assertThat(vendorUser.getRole())
+                .isEqualTo(Role.VENDOR);
+
+        then(vendorRepository)
+                .should()
+                .save(vendor);
     }
 
     @Test

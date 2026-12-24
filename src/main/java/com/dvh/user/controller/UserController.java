@@ -10,6 +10,7 @@ import jakarta.validation.*;
 import lombok.*;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 @RequiredArgsConstructor
@@ -29,6 +30,7 @@ public class UserController implements UserAPI {
 
 
     @GetMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN') or #id == authentication.principal.user.id")
     public ResponseEntity<APIResponse<UserResponse>> getUserById(@PathVariable Long id){
         UserResponse userResponse = userService.getUserById(id);
         return ResponseEntity.status(HttpStatus.OK)
